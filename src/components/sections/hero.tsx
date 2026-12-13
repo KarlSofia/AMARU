@@ -26,7 +26,7 @@ export function Hero({ info, image }: { info: Info; image: HeroImage | null }) {
       <div className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-ink to-transparent" aria-hidden />
       <div className="grain absolute inset-0 -z-10" aria-hidden />
 
-      <div className="mx-auto grid min-h-[86vh] max-w-6xl 2xl:max-w-7xl items-center gap-14 px-6 py-20 md:grid-cols-[1.15fr_0.85fr] md:py-24 lg:gap-20">
+      <div className="mx-auto grid min-h-[92vh] max-w-6xl 2xl:max-w-7xl items-center gap-14 px-6 pb-20 pt-32 md:grid-cols-[1.15fr_0.85fr] md:pb-24 md:pt-36 lg:gap-20">
         <div>
           <p className="eyebrow hero-in">Restaurant &amp; Bar · San Pedro G.G.</p>
           <h1 className="hero-in mt-6 font-display text-5xl leading-[1.05] text-cream md:text-6xl lg:text-7xl" style={{ "--delay": "120ms" } as React.CSSProperties}>{info.tagline}</h1>

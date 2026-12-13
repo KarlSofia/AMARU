@@ -1,10 +1,12 @@
-import { asc } from "drizzle-orm";
+import { asc, inArray } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { DishPhoto } from "@/components/admin/dish-photo";
 import { CategoryForm, CategoryToolbar, MenuItemForm, MenuItemToolbar } from "@/components/admin/menu-admin";
 import { db } from "@/db";
 import * as s from "@/db/schema";
+import { isCloudinaryConfigured } from "@/lib/cloudinary";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Menú · Administración" };
@@ -17,8 +19,8 @@ export default function AdminMenuPage() {
       <Link href="/admin" className="text-xs uppercase tracking-[0.25em] text-muted hover:text-gold">← Panel</Link>
       <h1 className="mt-4 font-display text-5xl">Menú</h1>
       <p className="mt-4 max-w-2xl text-sm text-cream/70">
-        Los cambios se ven en el sitio al momento. Deja el precio vacío para mostrar &ldquo;precio en sitio&rdquo; mientras no
-        tengas el menú oficial. Las fotos de los platillos se asignan en <Link href="/admin/imagenes" className="text-gold-soft underline">Imágenes</Link>.
+        Los cambios se ven en el sitio al momento. Deja el precio vacío para mostrar &ldquo;precio en sitio&rdquo;. En cada platillo puedes subir su foto o elegir una de la{" "}
+        <Link href="/admin/imagenes?tipo=platillos" className="text-gold-soft underline">biblioteca</Link>.
       </p>
       <Suspense fallback={<p className="mt-10 text-muted">Cargando…</p>}>
         <MenuAdmin />
@@ -29,10 +31,18 @@ export default function AdminMenuPage() {
 
 async function MenuAdmin() {
   await requireAdmin();
-  const [categories, items] = await Promise.all([
+  const [categories, items, photos] = await Promise.all([
     db.select().from(s.menuCategories).orderBy(asc(s.menuCategories.sortOrder), asc(s.menuCategories.id)),
     db.select().from(s.menuItems).orderBy(asc(s.menuItems.sortOrder), asc(s.menuItems.id)),
+    db
+      .select({ id: s.galleryImages.id, publicId: s.galleryImages.publicId, alt: s.galleryImages.alt, category: s.galleryImages.category })
+      .from(s.galleryImages)
+      .where(inArray(s.galleryImages.category, ["platillos", "bebidas"]))
+      .orderBy(asc(s.galleryImages.sortOrder)),
   ]);
+  const cloud = isCloudinaryConfigured()
+    ? { cloudName: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME!, apiKey: process.env.CLOUDINARY_API_KEY! }
+    : null;
   const options = categories.map((c) => ({ id: c.id, name: c.name }));
 
   return (
@@ -74,11 +84,20 @@ async function MenuAdmin() {
                     <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-4 gap-y-1">
                       <span className="text-cream">{item.name}</span>
                       <span className="text-sm text-gold-soft">{item.priceMxn === null ? "Precio en sitio" : PRICE.format(item.priceMxn)}</span>
+                      {item.imagePublicId && <span className="text-[10px] uppercase tracking-[0.2em] text-muted">Con foto</span>}
                       {item.isSignature && <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] uppercase tracking-[0.2em] text-gold-soft">Insignia</span>}
                       {!item.isAvailable && <span className="rounded-full bg-ink px-2 py-0.5 text-[10px] uppercase tracking-[0.2em] text-muted">Oculto</span>}
                       <span className="ml-auto text-xs uppercase tracking-[0.2em] text-muted">Editar</span>
                     </summary>
-                    <div className="mt-4 space-y-4 rounded-xl bg-cream/[0.03] p-4">
+                    <div className="mt-4 space-y-6 rounded-xl bg-cream/[0.03] p-4">
+                      <DishPhoto
+                        itemId={item.id}
+                        dishName={item.name}
+                        publicId={item.imagePublicId}
+                        section={cat.section}
+                        library={photos.filter((p) => p.category === (cat.section === "drinks" ? "bebidas" : "platillos"))}
+                        cloud={cloud}
+                      />
                       <MenuItemForm item={item} categories={options} categoryId={cat.id} />
                       <MenuItemToolbar id={item.id} isFirst={ii === 0} isLast={ii === catItems.length - 1} />
                     </div>

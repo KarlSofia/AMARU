@@ -43,6 +43,13 @@
       "when": 1797054885857,
       "tag": "0005_mesas",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797186121996,
+      "tag": "0006_categorias_fotos",
+      "breakpoints": true
     }
   ]
 }
