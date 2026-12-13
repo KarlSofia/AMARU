@@ -17,3 +17,26 @@ export function weekOrder<T extends { dayOfWeek: number }>(days: T[]) {
   const order = [2, 3, 4, 5, 6, 0, 1];
   return [...days].sort((a, b) => order.indexOf(a.dayOfWeek) - order.indexOf(b.dayOfWeek));
 }
+
+const SHORT = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+type DayLike = { dayOfWeek: number; isClosed: boolean; opensAt: string | null; closesAt: string | null };
+
+/**
+ * Agrupa días seguidos con el mismo horario (de martes a lunes):
+ * [{ days: "Mar – Jue", hours: "5:00 p.m. – 12:00 a.m." }, { days: "Lun", hours: "Cerrado" }]
+ */
+export function groupHours(days: DayLike[]) {
+  const text = (d: DayLike) =>
+    d.isClosed || !d.opensAt || !d.closesAt ? "Cerrado" : `${formatTime(d.opensAt)} – ${formatTime(d.closesAt)}`;
+  const groups: { first: number; last: number; hours: string }[] = [];
+  for (const d of weekOrder(days)) {
+    const prev = groups.at(-1);
+    if (prev && prev.hours === text(d)) prev.last = d.dayOfWeek;
+    else groups.push({ first: d.dayOfWeek, last: d.dayOfWeek, hours: text(d) });
+  }
+  return groups.map((g) => ({
+    days: g.first === g.last ? SHORT[g.first] : `${SHORT[g.first]} – ${SHORT[g.last]}`,
+    hours: g.hours,
+  }));
+}

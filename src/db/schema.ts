@@ -96,6 +96,8 @@ export const highlights = pgTable("highlights", {
   sortOrder: smallint("sort_order").notNull().default(0),
 });
 
+export const photoCategory = pgEnum("photo_category", ["ambiente", "platillos", "bebidas", "clientes"]);
+
 /**
  * Galería. Solo se publican imágenes con permiso explícito del restaurante
  * (isPermissionCleared = true). Las fotos de Instagram pertenecen a Amaru.
@@ -107,7 +109,9 @@ export const galleryImages = pgTable("gallery_images", {
   height: integer("height"),
   alt: varchar("alt", { length: 200 }).notNull(),
   credit: varchar("credit", { length: 120 }),
-  isPermissionCleared: boolean("is_permission_cleared").notNull().default(false),
+  isPermissionCleared: boolean("is_permission_cleared").notNull().default(false), // en el panel: "Mostrar en el sitio"
+  // "El ambiente" de la página de inicio solo muestra ambiente y clientes.
+  category: photoCategory("category").notNull().default("ambiente"),
   sortOrder: smallint("sort_order").notNull().default(0),
   ...timestamps,
 });
@@ -206,6 +210,7 @@ export type MenuItem = typeof menuItems.$inferSelect;
 export type OpeningHour = typeof openingHours.$inferSelect;
 export type Highlight = typeof highlights.$inferSelect;
 export type GalleryImage = typeof galleryImages.$inferSelect;
+export type PhotoCategory = (typeof photoCategory.enumValues)[number];
 export type ReservationSettings = typeof reservationSettings.$inferSelect;
 export type RestaurantTable = typeof restaurantTables.$inferSelect;
 export type TableShape = (typeof tableShape.enumValues)[number];

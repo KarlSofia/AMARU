@@ -3,7 +3,7 @@ import type { HighlightEntry } from "@/lib/data";
 
 export function Experience({ items }: { items: HighlightEntry[] }) {
   return (
-    <section id="experiencia" className="mx-auto max-w-6xl 2xl:max-w-7xl scroll-mt-20 px-6 py-24 lg:py-32">
+    <section id="experiencia" className="mx-auto max-w-6xl 2xl:max-w-7xl scroll-mt-24 px-6 py-24 lg:py-32">
       <Reveal>
         <p className="eyebrow">La experiencia</p>
         <h2 className="mt-4 font-display text-4xl md:text-6xl">Una noche que se descubre</h2>

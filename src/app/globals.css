@@ -97,7 +97,35 @@ body {
   to { transform: scale(1.07) translate3d(-1.5%, -1%, 0); }
 }
 
+/* Subrayado dorado de los links del header: crece desde el centro */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  right: 50%;
+  bottom: -0.45rem;
+  height: 1px;
+  background: var(--gold);
+  transition:
+    left 0.35s ease,
+    right 0.35s ease;
+}
+.nav-link:hover::after,
+.nav-link[aria-current="page"]::after {
+  left: 0;
+  right: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  /* Links del menú de celular */
+  .menu-in {
+    animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--delay, 0ms);
+  }
+
   /* Entrada de la portada, escalonada con --delay */
   .hero-in {
     animation: fade-up 1s cubic-bezier(0.22, 1, 0.36, 1) both;

@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { getDb } from "@/db";
 import * as s from "@/db/schema";
@@ -88,7 +88,7 @@ export async function getGallery(): Promise<GalleryEntry[]> {
   return db
     .select()
     .from(s.galleryImages)
-    .where(eq(s.galleryImages.isPermissionCleared, true))
+    .where(and(eq(s.galleryImages.isPermissionCleared, true), inArray(s.galleryImages.category, ["ambiente", "clientes"])))
     .orderBy(asc(s.galleryImages.sortOrder));
 }
 

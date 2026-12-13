@@ -87,7 +87,7 @@ async function ScheduleAdmin() {
 
       <section className="rounded-2xl border border-cream/10 p-6">
         <h2 className="font-display text-3xl">Reglas de reservación</h2>
-        <p className="mt-2 text-sm text-muted">Valores iniciales supuestos: confírmalos con el restaurante.</p>
+        <p className="mt-2 text-sm text-muted">Controlan cuándo y cuántas personas pueden reservar en línea.</p>
         <div className="mt-6">
           <ReservationSettingsForm settings={settings} />
         </div>

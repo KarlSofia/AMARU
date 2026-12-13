@@ -110,7 +110,7 @@ Todo en `/admin` exige rol `admin` (`requireAdmin()` en las páginas, `getAdminS
 | `/admin/menu` | Categorías y platillos: crear, editar, ordenar, borrar; precio vacío = "precio en sitio" | `menu-actions.ts`, `menu-admin.tsx` |
 | `/admin/horarios` | Horario semanal, fechas bloqueadas y reglas de reservación | `schedule-actions.ts`, `schedule-admin.tsx` |
 | `/admin/mesas` | Mesas por zona: tipo (redonda, cuadrada, rectangular, periquera, booth, barra), sillas, mínimo de personas, activa; distribución sugerida | `table-actions.ts`, `tables-admin.tsx`, `table-icon.tsx`, `src/lib/tables.ts` |
-| `/admin/imagenes` | Fotos (fase 3) | `image-actions.ts` |
+| `/admin/imagenes` | Biblioteca de fotos con tipo (Ambiente, Clientes, Platillos, Bebidas), filtros `?tipo=`, portada y orden; "El ambiente" del inicio solo muestra Ambiente y Clientes (migración `0006_categorias_fotos`). En `/admin/menu` cada platillo puede subir su foto o elegir una de la biblioteca (`dish-photo.tsx`) | `image-actions.ts`, `src/lib/photo-categories.ts` |
 
 - Validaciones puras en `src/lib/admin/schemas.ts` (zod), probadas en `src/lib/admin/__tests__/schemas.test.ts`.
 - Después de guardar, las acciones llaman `updateTag("menu" | "hours" | "reservation-settings")` y el sitio público se actualiza al momento.
