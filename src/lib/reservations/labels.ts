@@ -11,7 +11,7 @@ export const STATUS_LABEL: Record<ReservationStatus, string> = {
 export const OCCASION_LABEL: Record<ReservationOccasion, string> = {
   birthday: "Cumpleaños",
   anniversary: "Aniversario",
-  date: "Cita",
+  date: "Cena en pareja",
   business: "Negocios",
   celebration: "Celebración",
   other: "Otra",

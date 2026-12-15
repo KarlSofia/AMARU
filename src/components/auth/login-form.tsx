@@ -6,11 +6,15 @@ import { useState } from "react";
 import { signIn } from "@/lib/auth-client";
 import { safeRedirect } from "@/lib/safe-redirect";
 import { FormError } from "./auth-card";
+import { PasswordInput } from "./password-input";
+import { useFrom } from "./use-from";
 
+// method="post": si se envía antes de que cargue el JS, la contraseña no viaja en la URL.
 export function LoginForm() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const from = useFrom();
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -26,13 +30,12 @@ export function LoginForm() {
       setError(error.status === 401 ? "Correo o contraseña incorrectos." : "No pudimos iniciar sesión. Intenta de nuevo.");
       return;
     }
-    const from = new URLSearchParams(window.location.search).get("from");
     router.replace(safeRedirect(from));
     router.refresh();
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-6">
+    <form onSubmit={onSubmit} method="post" action="/login" className="flex flex-col gap-6">
       <FormError message={error} />
       <div>
         <label htmlFor="email" className="field-label">Correo</label>
@@ -40,14 +43,14 @@ export function LoginForm() {
       </div>
       <div>
         <label htmlFor="password" className="field-label">Contraseña</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required className="field-input" />
+        <PasswordInput id="password" name="password" autoComplete="current-password" required />
       </div>
       <button type="submit" disabled={pending} className="btn-gold disabled:opacity-60">
-        {pending ? "Entrando…" : "Iniciar sesión"}
+        {pending ? "Iniciando sesión…" : "Iniciar sesión"}
       </button>
       <p className="text-center text-sm text-muted">
         ¿No tienes cuenta?{" "}
-        <Link href="/registro" className="text-gold hover:underline">Regístrate</Link>
+        <Link href={from ? `/registro?from=${encodeURIComponent(from)}` : "/registro"} className="text-link">Regístrate</Link>
       </p>
     </form>
   );

@@ -52,10 +52,11 @@ async function Agenda({ searchParams }: Pick<PageProps<"/admin/reservaciones">, 
         specialRequest: s.reservations.specialRequest,
         contactName: s.reservations.contactName,
         contactPhone: s.reservations.contactPhone,
-        email: s.user.email,
+        email: sql<string | null>`coalesce(${s.reservations.contactEmail}, ${s.user.email})`,
+        isGuest: sql<boolean>`${s.reservations.userId} is null`,
       })
       .from(s.reservations)
-      .innerJoin(s.user, eq(s.reservations.userId, s.user.id))
+      .leftJoin(s.user, eq(s.reservations.userId, s.user.id))
       .where(eq(s.reservations.date, date))
       .orderBy(asc(s.reservations.time), asc(s.reservations.id)),
     db
@@ -151,8 +152,13 @@ async function Agenda({ searchParams }: Pick<PageProps<"/admin/reservaciones">, 
                 <p className="mt-1 text-xs text-muted">
                   Código {r.code}
                   {r.contactPhone && <> · <a href={`tel:${r.contactPhone}`} className="hover:text-gold">{r.contactPhone}</a></>}
-                  {" · "}
-                  <a href={`mailto:${r.email}`} className="hover:text-gold">{r.email}</a>
+                  {r.email && (
+                    <>
+                      {" · "}
+                      <a href={`mailto:${r.email}`} className="hover:text-gold">{r.email}</a>
+                    </>
+                  )}
+                  {r.isGuest && <> · Sin cuenta</>}
                 </p>
                 {(r.occasion || r.specialRequest) && (
                   <p className="mt-2 text-sm text-cream/80">

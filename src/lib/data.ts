@@ -65,9 +65,9 @@ export async function getMenu(): Promise<MenuGroup[]> {
   return cats.map((c) => ({ ...c, items: items.filter((i) => i.categoryId === c.id) }));
 }
 
-export async function getSignatureDishes(): Promise<MenuEntry[]> {
+export async function getSignatureDishes(): Promise<(MenuEntry & { categorySlug: string })[]> {
   const menu = await getMenu();
-  return menu.flatMap((c) => c.items.filter((i) => i.isSignature));
+  return menu.flatMap((c) => c.items.filter((i) => i.isSignature).map((i) => ({ ...i, categorySlug: c.slug })));
 }
 
 export async function getHighlights(): Promise<HighlightEntry[]> {

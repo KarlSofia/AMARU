@@ -50,6 +50,20 @@
       "when": 1797186121996,
       "tag": "0006_categorias_fotos",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797286727773,
+      "tag": "0007_invitados",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797346875221,
+      "tag": "0008_datos_ejemplo",
+      "breakpoints": true
     }
   ]
 }

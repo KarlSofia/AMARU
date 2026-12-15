@@ -18,34 +18,86 @@
   --color-gold-soft: var(--gold-soft);
   --font-display: var(--font-cormorant);
   --font-sans: var(--font-josefin);
+  --font-body: var(--font-figtree);
 }
 
 /*
- * Escala fluida: 16 px en laptops y pantallas normales (hasta 1600 px de
- * ancho). De ahí en adelante 1 rem = 1 % del ancho de la ventana, así el
- * sitio completo crece en proporción: un monitor 4K se ve igual que uno de
- * 1600 px, solo que más nítido. Como Tailwind mide todo en rem (textos,
- * espacios, anchos máximos), no hay que tocar cada componente.
- * Tope: 48 px (pantallas de 4800 px o más).
+ * Escala por tamaño de pantalla: 16 px en laptops y pantallas normales y, en
+ * monitores grandes, saltos en porcentaje para que un 4K se vea igual que una
+ * laptop. Antes usábamos 1vw, pero eso impedía que el zoom del navegador
+ * agrandara el texto al 200 % (WCAG 1.4.4). Con porcentajes el zoom sí funciona.
  */
 html {
-  scroll-behavior: smooth;
-  font-size: clamp(100%, 1vw, 300%);
+  font-size: 100%;
+  /* El header fijo no tapa lo que recibe el foco ni las anclas */
+  scroll-padding-top: 6rem;
+}
+@media (min-width: 1800px) { html { font-size: 112.5%; } }
+@media (min-width: 2100px) { html { font-size: 131.25%; } }
+@media (min-width: 2500px) { html { font-size: 156.25%; } }
+@media (min-width: 3000px) { html { font-size: 187.5%; } }
+@media (min-width: 3600px) { html { font-size: 237.5%; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+/* Anillo de foco dorado y visible en todo el sitio (solo con teclado) */
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+/* "Saltar al contenido": invisible hasta que recibe el foco con Tab */
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -4rem;
+  z-index: 60;
+  transition: top 0.2s;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Enlaces dentro de un párrafo: siempre subrayados, no solo por color */
+.text-link {
+  color: var(--gold);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--gold) 60%, transparent);
+  text-underline-offset: 4px;
+}
+.text-link:hover {
+  text-decoration-color: var(--gold);
 }
 
 body {
   background: var(--ink);
   color: var(--cream);
-  font-size: 1.0625rem; /* Josefin Sans es pequeña de origen: base de 17 px */
+  font-size: 1.0625rem; /* base de 17 px */
   line-height: 1.65;
 }
 
+/*
+ * Tipografía (VIS-04): los párrafos y formularios usan Figtree, que se lee
+ * mejor en textos largos. Josefin Sans queda para la marca: etiquetas en
+ * mayúsculas, botones, menú y logo. Va en la capa base para que una clase
+ * como font-display la pueda cambiar.
+ */
+@layer base {
+  .uppercase,
+  .nav-link,
+  .font-sans {
+    font-family: var(--font-josefin);
+  }
+}
+
 .eyebrow {
-  @apply font-sans text-[0.8125rem] uppercase tracking-[0.35em] text-gold;
+  @apply font-sans text-[0.875rem] uppercase tracking-[0.32em] text-gold;
 }
 
 .btn-gold {
-  @apply inline-flex items-center justify-center rounded-full bg-gold px-7 py-3.5 font-sans text-[0.9375rem] uppercase tracking-[0.2em] text-ink transition hover:bg-gold-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold;
+  @apply inline-flex items-center justify-center rounded-full border border-transparent bg-gold px-7 py-3.5 font-sans text-[0.9375rem] uppercase tracking-[0.2em] text-ink transition hover:bg-gold-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold;
 }
 
 .btn-ghost {
@@ -65,15 +117,7 @@ body {
 }
 
 .field-input {
-  @apply w-full rounded-lg border border-cream/15 bg-ink-soft px-4 py-3 text-cream placeholder:text-muted/60 focus:border-gold focus:outline-none;
-}
-
-/* Grano fino tipo película: da textura y disimula fotos de baja resolución */
-.grain {
-  opacity: 0.08;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  pointer-events: none;
+  @apply w-full rounded-lg border border-cream/40 bg-ink-soft px-4 py-3 text-cream placeholder:text-muted/60 focus:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/60;
 }
 
 /* ───────────── Animaciones del inicio ─────────────
@@ -101,6 +145,12 @@ body {
 .nav-link {
   position: relative;
 }
+
+/* Pantallas muy bajas (zoom 400 %, celular acostado): el header deja de seguirte */
+@media (max-height: 420px) {
+  .site-header[data-home] { position: absolute; }
+  .site-header:not([data-home]) { position: relative; }
+}
 .nav-link::after {
   content: "";
   position: absolute;
@@ -122,7 +172,7 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   /* Links del menú de celular */
   .menu-in {
-    animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: fade-up 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
     animation-delay: var(--delay, 0ms);
   }
 
@@ -139,23 +189,21 @@ body {
     animation: line-grow 1.2s cubic-bezier(0.22, 1, 0.36, 1) 500ms both;
   }
   .hero-drift {
-    animation: slow-drift 24s ease-in-out infinite alternate;
+    animation: slow-drift 24s ease-in-out 2 alternate; /* ida y vuelta, y se detiene */
   }
 
-  /* Aparición suave al hacer scroll (componente <Reveal>) */
-  @media (scripting: enabled) {
-    .reveal {
-      opacity: 0;
-      transform: translateY(1.5rem);
-      transition:
-        opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-      transition-delay: var(--delay, 0ms);
-    }
-    .reveal.is-visible {
-      opacity: 1;
-      transform: none;
-    }
+  /* Aparición suave al hacer scroll (componente <Reveal>, que pone .reveal-armed) */
+  .reveal.reveal-armed {
+    opacity: 0;
+    transform: translateY(1.5rem);
+    transition:
+      opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--delay, 0ms);
+  }
+  .reveal.reveal-armed.is-visible {
+    opacity: 1;
+    transform: none;
   }
 
   /* Fotos: acercamiento lento al pasar el mouse */
