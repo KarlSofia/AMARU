@@ -1,9 +1,10 @@
-import { adminClient, inferAdditionalFields } from "better-auth/client/plugins";
+import { inferAdditionalFields } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import type { auth } from "./auth";
 
 export const authClient = createAuthClient({
-  plugins: [inferAdditionalFields<typeof auth>(), adminClient()],
+  // Sin el plugin de admin: el panel usa el servidor y así no se descarga en páginas públicas.
+  plugins: [inferAdditionalFields<typeof auth>()],
 });
 
 export const { signIn, signUp, signOut, useSession, updateUser } = authClient;

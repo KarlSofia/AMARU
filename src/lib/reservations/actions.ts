@@ -8,7 +8,7 @@ import * as s from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { computeAvailability, pickTable, type AvailabilityResult } from "./availability";
 import { ACTIVE_STATUSES } from "./labels";
-import { countActiveUpcoming, getAvailabilityContext } from "./queries";
+import { countActiveUpcoming, countActiveUpcomingByContact, getAvailabilityContext } from "./queries";
 import { isIsoDate, restaurantNow, toMinutes } from "./time";
 
 const dateSchema = z.string().refine(isIsoDate, "Fecha inválida");
@@ -33,6 +33,16 @@ const reservationSchema = z.object({
     .regex(/^[0-9+ ()-]{10,20}$/, "Escribe un teléfono válido (10 dígitos)"),
   occasion: z.enum(s.reservationOccasion.enumValues).optional().or(z.literal("").transform(() => undefined)),
   specialRequest: z.string().trim().max(500).optional(),
+  // Solo para invitados (sin cuenta); con sesión se toman del perfil.
+  name: z.string().trim().max(80).optional(),
+  email: z.string().trim().max(160).optional(),
+  privacy: z.boolean().optional(),
+});
+
+const guestSchema = z.object({
+  name: z.string().trim().min(2, "Escribe tu nombre").max(80),
+  email: z.email("Escribe un correo válido"),
+  privacy: z.literal(true, "Acepta el Aviso de privacidad para continuar"),
 });
 
 export type ReservationInput = z.input<typeof reservationSchema>;
@@ -40,11 +50,20 @@ export type CreateResult = { ok: true; code: string } | { ok: false; message: st
 
 export async function createReservationAction(input: ReservationInput): Promise<CreateResult> {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return { ok: false, message: "Inicia sesión para confirmar tu reservación.", needsLogin: true };
 
   const parsed = reservationSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Datos inválidos." };
   const data = parsed.data;
+
+  // Con cuenta: nombre y correo del perfil. Sin cuenta (invitado): los pide el formulario.
+  let contact: { userId: string | null; name: string; email: string };
+  if (session) {
+    contact = { userId: session.user.id, name: session.user.name, email: session.user.email };
+  } else {
+    const guest = guestSchema.safeParse({ name: data.name, email: data.email, privacy: data.privacy });
+    if (!guest.success) return { ok: false, message: guest.error.issues[0]?.message ?? "Revisa tus datos." };
+    contact = { userId: null, name: guest.data.name, email: guest.data.email.toLowerCase() };
+  }
 
   // 1. Reglas de negocio (horario, anticipación, días bloqueados, capacidad)
   const now = restaurantNow();
@@ -55,12 +74,16 @@ export async function createReservationAction(input: ReservationInput): Promise<
   if (!slot) return { ok: false, message: "Ese horario no está disponible. Elige otro.", slotsChanged: true };
   if (!slot.available) return { ok: false, message: "Ese horario se acaba de llenar. Elige otro.", slotsChanged: true };
 
-  // 2. Límite de reservaciones activas por usuario
-  const active = await countActiveUpcoming(session.user.id, now.date);
+  // 2. Límite de reservaciones activas por persona (cuenta, o teléfono/correo si es invitado)
+  const active = contact.userId
+    ? await countActiveUpcoming(contact.userId, now.date)
+    : await countActiveUpcomingByContact(data.phone, contact.email, now.date);
   if (active >= ctx.settings.maxActivePerUser) {
     return {
       ok: false,
-      message: `Ya tienes ${active} reservaciones próximas. Cancela alguna desde tu perfil para hacer otra.`,
+      message: contact.userId
+        ? `Ya tienes ${active} reservaciones próximas. Cancela alguna desde tu perfil para hacer otra.`
+        : `Ya hay ${active} reservaciones próximas con ese teléfono o correo. Llámanos si necesitas otra.`,
     };
   }
 
@@ -90,17 +113,17 @@ export async function createReservationAction(input: ReservationInput): Promise<
 
   const result = await db.execute<{ code: string }>(sql`
     insert into ${s.reservations}
-      (code, user_id, date, time, party_size, table_id, status, occasion, special_request, contact_name, contact_phone)
-    select ${code}, ${session.user.id}, ${data.date}::date, ${data.time}::time, ${data.partySize}::smallint,
+      (code, user_id, date, time, party_size, table_id, status, occasion, special_request, contact_name, contact_phone, contact_email)
+    select ${code}, ${contact.userId}, ${data.date}::date, ${data.time}::time, ${data.partySize}::smallint,
            ${table?.id ?? null}::int, 'confirmed'::reservation_status, ${data.occasion ?? null}::reservation_occasion,
-           ${data.specialRequest || null}, ${session.user.name}, ${data.phone}
+           ${data.specialRequest || null}, ${contact.name}, ${data.phone}, ${contact.email}
     where ${capacityCheck}
     returning code
   `);
   if (result.rows.length === 0) return { ok: false, message: "Ese horario se acaba de llenar. Elige otro.", slotsChanged: true };
 
   // Guardamos el teléfono en el perfil si no tenía uno.
-  if (!session.user.phone) {
+  if (session && !session.user.phone) {
     await db.update(s.user).set({ phone: data.phone }).where(eq(s.user.id, session.user.id));
   }
 

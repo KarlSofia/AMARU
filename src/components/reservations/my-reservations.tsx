@@ -22,7 +22,7 @@ export async function MyReservations({ userId }: { userId: string }) {
         {upcoming.length === 0 ? (
           <p className="mt-3 text-sm text-muted">
             No tienes reservaciones próximas.{" "}
-            <Link href="/reservar" className="text-gold hover:underline">Reserva una mesa</Link>
+            <Link href="/reservar" className="text-link">Reserva una mesa</Link>
           </p>
         ) : (
           <ul className="mt-3 flex flex-col gap-3">

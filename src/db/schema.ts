@@ -177,9 +177,8 @@ export const reservations = pgTable(
   {
     id: serial("id").primaryKey(),
     code: varchar("code", { length: 8 }).notNull().unique(), // código que ve el comensal, p. ej. "K7M2QX"
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    // null = reservó como invitado (sin cuenta)
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     date: date("date").notNull(), // fecha local de Monterrey (YYYY-MM-DD)
     time: time("time").notNull(), // hora local de llegada
     partySize: smallint("party_size").notNull(),
@@ -191,6 +190,7 @@ export const reservations = pgTable(
     // Copia de contacto al momento de reservar (por si el usuario cambia su perfil)
     contactName: varchar("contact_name", { length: 80 }).notNull(),
     contactPhone: varchar("contact_phone", { length: 20 }),
+    contactEmail: varchar("contact_email", { length: 160 }),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     ...timestamps,
   },

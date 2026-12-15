@@ -24,15 +24,20 @@ export function Hero({ info, image }: { info: Info; image: HeroImage | null }) {
         aria-hidden
       />
       <div className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-ink to-transparent" aria-hidden />
-      <div className="grain absolute inset-0 -z-10" aria-hidden />
 
-      <div className="mx-auto grid min-h-[92vh] max-w-6xl 2xl:max-w-7xl items-center gap-14 px-6 pb-20 pt-32 md:grid-cols-[1.15fr_0.85fr] md:pb-24 md:pt-36 lg:gap-20">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 2xl:max-w-7xl items-center gap-12 px-6 pb-14 pt-28 md:min-h-[92vh] md:grid-cols-[1.15fr_0.85fr] md:pb-24 md:pt-36 lg:gap-20">
         <div>
-          <p className="eyebrow hero-in">Restaurant &amp; Bar · San Pedro G.G.</p>
-          <h1 className="hero-in mt-6 font-display text-5xl leading-[1.05] text-cream md:text-6xl lg:text-7xl" style={{ "--delay": "120ms" } as React.CSSProperties}>{info.tagline}</h1>
-          <div className="hero-line mt-8 h-px w-24 bg-gradient-to-r from-gold to-transparent" aria-hidden />
-          <p className="hero-in mt-8 max-w-xl text-lg leading-relaxed text-cream/80" style={{ "--delay": "240ms" } as React.CSSProperties}>{info.description}</p>
-          <div className="hero-in mt-10 flex flex-wrap gap-4" style={{ "--delay": "360ms" } as React.CSSProperties}>
+          <p className="eyebrow">Restaurant &amp; Bar · San Pedro Garza García</p>
+          {/* El titular no se anima: es lo primero que se pinta (LCP). */}
+          <h1 className="mt-5 font-display text-[2.5rem] sm:text-[2.75rem] leading-[1.05] text-cream md:text-6xl lg:text-[4rem]">
+            Speakeasy de cortes a la ceniza y coctelería de autor
+          </h1>
+          <p lang="en" className="mt-4 font-display text-2xl italic text-gold-soft md:text-3xl">
+            {info.tagline}
+          </p>
+          <div className="hero-line mt-6 h-px md:mt-8 w-24 bg-gradient-to-r from-gold to-transparent" aria-hidden />
+          <p className="hero-in mt-6 max-w-xl text-lg md:mt-8 leading-relaxed text-cream/80" style={{ "--delay": "240ms" } as React.CSSProperties}>{info.description}</p>
+          <div className="hero-in mt-8 flex flex-wrap gap-4 md:mt-10" style={{ "--delay": "360ms" } as React.CSSProperties}>
             <Link href="/reservar" className="btn-gold">
               Reservar mesa
             </Link>
@@ -40,13 +45,13 @@ export function Hero({ info, image }: { info: Info; image: HeroImage | null }) {
               Ver menú
             </Link>
           </div>
-          <p className="hero-in mt-12 text-[0.8125rem] uppercase tracking-[0.3em] text-muted" style={{ "--delay": "480ms" } as React.CSSProperties}>
-            Planta alta · San Carlos Valle&nbsp;&nbsp;·&nbsp;&nbsp;Valet parking
+          <p className="hero-in mt-8 text-[0.875rem] md:mt-12 uppercase tracking-[0.2em] text-muted" style={{ "--delay": "480ms" } as React.CSSProperties}>
+            <span className="sm:whitespace-nowrap">Plaza San Carlos Valle, planta alta</span> · <span className="whitespace-nowrap">Valet parking</span>
           </p>
         </div>
 
         {/* Marco de arco */}
-        <div className="hero-arch relative mx-auto w-full max-w-[22rem] md:max-w-sm xl:max-w-md">
+        <div className="hero-arch relative mx-auto w-full max-w-[13rem] sm:max-w-[18rem] md:max-w-sm xl:max-w-md">
           <div className="absolute -inset-3 rounded-t-full border border-gold/25" aria-hidden />
           <div
             className="relative aspect-[4/5] overflow-hidden rounded-t-full border border-gold/40 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)]"
@@ -58,7 +63,7 @@ export function Hero({ info, image }: { info: Info; image: HeroImage | null }) {
                   publicId={image.publicId}
                   alt={image.alt}
                   sizes="(min-width: 1280px) 34rem, (min-width: 768px) 28rem, 22rem"
-                  priority
+                  eager
                   enhance
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" aria-hidden />

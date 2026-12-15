@@ -63,6 +63,23 @@ export async function countActiveUpcoming(userId: string, today: string) {
   return row?.n ?? 0;
 }
 
+/** Reservaciones próximas activas con el mismo teléfono o correo (invitados). */
+export async function countActiveUpcomingByContact(phone: string, email: string, today: string) {
+  const digits = phone.replace(/\D/g, "");
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(s.reservations)
+    .where(
+      and(
+        inArray(s.reservations.status, ACTIVE_STATUSES),
+        sql`${s.reservations.date} >= ${today}`,
+        sql`(regexp_replace(coalesce(${s.reservations.contactPhone}, ''), '\\D', '', 'g') = ${digits}
+             or lower(${s.reservations.contactEmail}) = lower(${email}))`,
+      ),
+    );
+  return row?.n ?? 0;
+}
+
 export async function getUserReservations(userId: string) {
   return db
     .select()

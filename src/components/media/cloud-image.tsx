@@ -8,6 +8,8 @@ type Props = {
   sizes: string;
   className?: string;
   priority?: boolean;
+  /** Carga inmediata sin precarga (arriba del pliegue pero no es la imagen principal). */
+  eager?: boolean;
   /** Texto del marcador cuando todavía no hay foto. */
   placeholderLabel?: string;
   /** Mejora automática de color/contraste y nitidez (útil para fotos pequeñas). */
@@ -32,7 +34,8 @@ function cloudinaryLoader(effects: string): ImageLoader {
 
 const LOADERS = {
   plain: cloudinaryLoader(""),
-  enhance: cloudinaryLoader("e_improve/e_sharpen/"),
+  // Sin e_sharpen: el enfoque casi duplicaba el peso de la foto.
+  enhance: cloudinaryLoader("e_improve/"),
 };
 
 /**
@@ -41,7 +44,7 @@ const LOADERS = {
  * absolute) y altura. Si no hay foto o Cloudinary no está configurado, muestra
  * el marcador dorado.
  */
-export function CloudImage({ publicId, alt, sizes, className = "", priority, placeholderLabel, enhance, blur }: Props) {
+export function CloudImage({ publicId, alt, sizes, className = "", priority, eager, placeholderLabel, enhance, blur }: Props) {
   if (!publicId || !CLOUD_NAME) {
     return (
       <div className="photo-placeholder absolute inset-0 flex items-end p-4 text-xs text-muted" aria-hidden={!placeholderLabel}>
@@ -58,6 +61,7 @@ export function CloudImage({ publicId, alt, sizes, className = "", priority, pla
       fill
       sizes={sizes}
       priority={priority}
+      loading={eager && !priority ? "eager" : undefined}
       className={`object-cover ${className}`}
     />
   );

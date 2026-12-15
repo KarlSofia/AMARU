@@ -36,7 +36,7 @@ export function ProfileForm({ name, phone }: { name: string; phone: string }) {
       </div>
       <div>
         <label htmlFor="phone" className="field-label">Teléfono</label>
-        <input id="phone" name="phone" type="tel" defaultValue={phone} pattern="[0-9+ ()-]{10,20}" className="field-input" />
+        <input id="phone" name="phone" type="tel" defaultValue={phone} pattern="[0-9+ \(\)\-]{10,20}" className="field-input" />
       </div>
       <div className="flex items-center gap-4">
         <button type="submit" disabled={pending} className="btn-gold disabled:opacity-60">
