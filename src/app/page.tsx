@@ -3,6 +3,7 @@ import { Gallery } from "@/components/sections/gallery";
 import { Hero } from "@/components/sections/hero";
 import { HoursLocation } from "@/components/sections/hours-location";
 import { SignatureDishes } from "@/components/sections/signature-dishes";
+import { WhatsAppContact } from "@/components/sections/whatsapp-contact";
 import {
   getGallery,
   getHeroImage,
@@ -67,6 +68,7 @@ export default async function HomePage() {
       <SignatureDishes items={dishes} />
       <HoursLocation info={info} hours={hours} />
       <Gallery images={gallery} />
+      <WhatsAppContact />
     </>
   );
 }
