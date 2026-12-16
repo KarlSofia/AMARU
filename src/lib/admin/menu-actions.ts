@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import type { z } from "zod";
 import { db } from "@/db";
@@ -38,17 +38,28 @@ export async function saveCategoryAction(id: number | null, input: z.input<typeo
   return { ok: true };
 }
 
-/** Borra la categoría y TODOS sus platillos (on delete cascade). */
-export async function deleteCategoryAction(id: number): Promise<AdminResult> {
+/**
+ * Archiva o restaura una categoría. No se borra nada: archivada, ella y sus
+ * platillos dejan de verse en el sitio, y al restaurarla vuelven igual.
+ */
+export async function archiveCategoryAction(id: number, archive: boolean): Promise<AdminResult> {
   if (!(await getAdminSession())) return DENIED;
-  await db.delete(s.menuCategories).where(eq(s.menuCategories.id, id));
+  await db
+    .update(s.menuCategories)
+    .set({ archivedAt: archive ? new Date() : null })
+    .where(eq(s.menuCategories.id, id));
   updateTag("menu");
   return { ok: true };
 }
 
 export async function moveCategoryAction(id: number, direction: -1 | 1): Promise<AdminResult> {
   if (!(await getAdminSession())) return DENIED;
-  const all = await db.select().from(s.menuCategories).orderBy(asc(s.menuCategories.sortOrder), asc(s.menuCategories.id));
+  // Solo entre las categorías activas (las archivadas no se ven en la lista).
+  const all = await db
+    .select()
+    .from(s.menuCategories)
+    .where(isNull(s.menuCategories.archivedAt))
+    .orderBy(asc(s.menuCategories.sortOrder), asc(s.menuCategories.id));
   await swap(all, id, direction, (rowId, sortOrder) =>
     db.update(s.menuCategories).set({ sortOrder }).where(eq(s.menuCategories.id, rowId)),
   );
@@ -80,9 +91,13 @@ export async function saveMenuItemAction(id: number | null, input: z.input<typeo
   return { ok: true };
 }
 
-export async function deleteMenuItemAction(id: number): Promise<AdminResult> {
+/** Archiva o restaura un platillo (en lugar de borrarlo). Conserva foto, precio y orden. */
+export async function archiveMenuItemAction(id: number, archive: boolean): Promise<AdminResult> {
   if (!(await getAdminSession())) return DENIED;
-  await db.delete(s.menuItems).where(eq(s.menuItems.id, id));
+  await db
+    .update(s.menuItems)
+    .set({ archivedAt: archive ? new Date() : null })
+    .where(eq(s.menuItems.id, id));
   updateTag("menu");
   return { ok: true };
 }
@@ -94,7 +109,7 @@ export async function moveMenuItemAction(id: number, direction: -1 | 1): Promise
   const siblings = await db
     .select()
     .from(s.menuItems)
-    .where(eq(s.menuItems.categoryId, item.categoryId))
+    .where(and(eq(s.menuItems.categoryId, item.categoryId), isNull(s.menuItems.archivedAt)))
     .orderBy(asc(s.menuItems.sortOrder), asc(s.menuItems.id));
   await swap(siblings, id, direction, (rowId, sortOrder) =>
     db.update(s.menuItems).set({ sortOrder }).where(eq(s.menuItems.id, rowId)),

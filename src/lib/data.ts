@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { getDb } from "@/db";
 import * as s from "@/db/schema";
@@ -56,11 +56,16 @@ export async function getMenu(): Promise<MenuGroup[]> {
   cacheTag("menu");
   const db = getDb();
   if (!db) return menuSeed;
-  const cats = await db.select().from(s.menuCategories).orderBy(asc(s.menuCategories.sortOrder));
+  // Lo archivado no se muestra (no se borra: se puede restaurar desde el panel).
+  const cats = await db
+    .select()
+    .from(s.menuCategories)
+    .where(isNull(s.menuCategories.archivedAt))
+    .orderBy(asc(s.menuCategories.sortOrder));
   const items = await db
     .select()
     .from(s.menuItems)
-    .where(eq(s.menuItems.isAvailable, true))
+    .where(and(eq(s.menuItems.isAvailable, true), isNull(s.menuItems.archivedAt)))
     .orderBy(asc(s.menuItems.sortOrder));
   return cats.map((c) => ({ ...c, items: items.filter((i) => i.categoryId === c.id) }));
 }
@@ -88,7 +93,7 @@ export async function getGallery(): Promise<GalleryEntry[]> {
   return db
     .select()
     .from(s.galleryImages)
-    .where(and(eq(s.galleryImages.isPermissionCleared, true), inArray(s.galleryImages.category, ["ambiente", "clientes"])))
+    .where(and(eq(s.galleryImages.isPermissionCleared, true), isNull(s.galleryImages.archivedAt), inArray(s.galleryImages.category, ["ambiente", "clientes"])))
     .orderBy(asc(s.galleryImages.sortOrder));
 }
 
@@ -115,7 +120,7 @@ export async function getHeroImage(): Promise<HeroImage | null> {
     })
     .from(s.restaurantInfo)
     .innerJoin(s.galleryImages, eq(s.galleryImages.publicId, s.restaurantInfo.heroImageId))
-    .where(eq(s.galleryImages.isPermissionCleared, true))
+    .where(and(eq(s.galleryImages.isPermissionCleared, true), isNull(s.galleryImages.archivedAt)))
     .limit(1);
   return row ?? null;
 }
