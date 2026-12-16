@@ -4,10 +4,13 @@ import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
+import { sendEmail } from "@/lib/email/send";
+import { resetPasswordEmail, verifyEmail } from "@/lib/email/templates";
 
 /**
  * Configuración de autenticación (Better Auth).
- * - Correo + contraseña.
+ * - Correo + contraseña, con "olvidé mi contraseña" y verificación de correo
+ *   (los correos salen por Gmail: ver src/lib/email/send.ts).
  * - Plugin `admin`: agrega `role` ("user" | "admin") y herramientas para
  *   administrar usuarios; lo usaremos en la fase del panel administrativo.
  * - Campo extra `phone` para contactar al comensal sobre su reservación.
@@ -22,7 +25,22 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     autoSignIn: true,
-    // Verificación de correo y "olvidé mi contraseña" llegan en la fase de correos (Resend).
+    // Enlace para elegir nueva contraseña: vence en 1 hora y cierra las sesiones abiertas.
+    resetPasswordTokenExpiresIn: 60 * 60,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      await sendEmail({ to: user.email, ...resetPasswordEmail(user.name, url) });
+    },
+  },
+  // Se pide confirmar el correo al registrarse, pero no bloquea: se puede
+  // iniciar sesión y reservar aunque todavía no se confirme.
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    expiresIn: 60 * 60 * 24,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendEmail({ to: user.email, ...verifyEmail(user.name, url) });
+    },
   },
   user: {
     additionalFields: {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ProfileForm } from "@/components/auth/profile-form";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { VerifyEmailNotice } from "@/components/auth/verify-email-notice";
 import { MyReservations } from "@/components/reservations/my-reservations";
 import { requireSession } from "@/lib/session";
 
@@ -26,6 +27,7 @@ async function ProfileContent() {
       <section aria-labelledby="datos">
         <h2 id="datos" className="font-display text-2xl text-gold-soft">Datos personales</h2>
         <p className="mt-2 text-sm text-muted">{user.email}</p>
+        <VerifyEmailNotice email={user.email} verified={user.emailVerified} />
         <div className="mt-6">
           <ProfileForm name={user.name} phone={user.phone ?? ""} />
         </div>
