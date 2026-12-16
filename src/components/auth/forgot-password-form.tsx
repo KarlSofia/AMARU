@@ -4,17 +4,26 @@ import Link from "next/link";
 import { useState } from "react";
 import { requestPasswordReset } from "@/lib/auth-client";
 import { FormError } from "./auth-card";
+import { describedBy, EMAIL_RE, FieldError } from "./field-error";
 
 export function ForgotPasswordForm() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | undefined>();
   const [pending, setPending] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    const formEl = e.currentTarget;
+    const email = String(new FormData(formEl).get("email") ?? "").trim();
+    const invalid = !email ? "Escribe tu correo." : !EMAIL_RE.test(email) ? "Revisa el correo, por ejemplo nombre@correo.com." : undefined;
+    setEmailError(invalid);
+    if (invalid) {
+      (formEl.elements.namedItem("email") as HTMLInputElement | null)?.focus();
+      return;
+    }
     setPending(true);
-    const email = String(new FormData(e.currentTarget).get("email")).trim();
     const { error } = await requestPasswordReset({ email, redirectTo: "/restablecer" });
     setPending(false);
     if (error) {
@@ -44,12 +53,22 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} method="post" action="/recuperar" className="flex flex-col gap-6">
+    <form onSubmit={onSubmit} onInput={() => setEmailError(undefined)} noValidate method="post" action="/recuperar" className="flex flex-col gap-6">
       <p className="text-cream/80">Escribe el correo de tu cuenta y te enviaremos un enlace para elegir una nueva contraseña.</p>
       <FormError message={error} />
       <div>
         <label htmlFor="email" className="field-label">Correo</label>
-        <input id="email" name="email" type="email" autoComplete="email" required className="field-input" />
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          aria-invalid={!!emailError}
+          aria-describedby={describedBy(emailError && "email-error")}
+          className="field-input"
+        />
+        <FieldError id="email-error" message={emailError} />
       </div>
       <button type="submit" disabled={pending} className="btn-gold disabled:opacity-60">
         {pending ? "Enviando…" : "Enviar enlace"}

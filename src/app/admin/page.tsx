@@ -43,8 +43,11 @@ async function AdminContent() {
       <p className="text-cream/80">Hola, {user.name}.</p>
       <Link href="/admin/reservaciones" className="mt-6 inline-flex flex-wrap items-baseline gap-x-3 rounded-2xl border border-gold/40 px-6 py-4 hover:border-gold">
         <span className="eyebrow">Hoy</span>
-        <span className="font-display text-3xl text-cream">{row?.count ?? 0}</span>
-        <span className="text-sm text-muted">reservaciones · {row?.covers ?? 0} personas</span>
+        <span className="font-sans text-3xl text-cream tabular-nums">{row?.count ?? 0}</span>
+        <span className="text-sm text-muted">
+          {(row?.count ?? 0) === 1 ? "reservación" : "reservaciones"} · {row?.covers ?? 0}{" "}
+          {(row?.covers ?? 0) === 1 ? "persona" : "personas"}
+        </span>
       </Link>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {SECTIONS.map((sec) => (

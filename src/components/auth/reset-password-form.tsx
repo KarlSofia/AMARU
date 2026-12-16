@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { resetPassword } from "@/lib/auth-client";
 import { FormError } from "./auth-card";
+import { describedBy, FieldError } from "./field-error";
 import { PasswordInput } from "./password-input";
 import { useQueryParam } from "./use-from";
 
@@ -13,6 +14,7 @@ export function ResetPasswordForm() {
   const token = useQueryParam("token");
   const linkError = useQueryParam("error");
   const [error, setError] = useState<string | null>(null);
+  const [passError, setPassError] = useState<string | undefined>();
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -20,8 +22,16 @@ export function ResetPasswordForm() {
     e.preventDefault();
     if (!token) return;
     setError(null);
+    const formEl = e.currentTarget;
+    const newPassword = String(new FormData(formEl).get("password") ?? "");
+    const invalid = !newPassword ? "Escribe tu nueva contraseña." : newPassword.length < 8 ? "La contraseña debe tener al menos 8 caracteres." : undefined;
+    setPassError(invalid);
+    if (invalid) {
+      (formEl.elements.namedItem("password") as HTMLInputElement | null)?.focus();
+      return;
+    }
     setPending(true);
-    const { error } = await resetPassword({ newPassword: String(new FormData(e.currentTarget).get("password")), token });
+    const { error } = await resetPassword({ newPassword, token });
     setPending(false);
     if (error) {
       setError(
@@ -59,11 +69,20 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} method="post" action="/restablecer" className="flex flex-col gap-6">
+    <form onSubmit={onSubmit} onInput={() => setPassError(undefined)} noValidate method="post" action="/restablecer" className="flex flex-col gap-6">
       <FormError message={error} />
       <div>
         <label htmlFor="password" className="field-label">Nueva contraseña</label>
-        <PasswordInput id="password" name="password" autoComplete="new-password" required minLength={8} aria-describedby="password-ayuda" />
+        <PasswordInput
+          id="password"
+          name="password"
+          autoComplete="new-password"
+          required
+          minLength={8}
+          aria-invalid={!!passError}
+          aria-describedby={describedBy(passError && "password-error", "password-ayuda")}
+        />
+        <FieldError id="password-error" message={passError} />
         <p id="password-ayuda" className="mt-2 text-sm text-muted">Mínimo 8 caracteres.</p>
       </div>
       <button type="submit" disabled={pending} className="btn-gold disabled:opacity-60">
