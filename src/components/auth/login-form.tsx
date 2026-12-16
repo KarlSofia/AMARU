@@ -44,6 +44,9 @@ export function LoginForm() {
       <div>
         <label htmlFor="password" className="field-label">Contraseña</label>
         <PasswordInput id="password" name="password" autoComplete="current-password" required />
+        <p className="mt-2 text-right text-sm">
+          <Link href="/recuperar" className="text-link">¿Olvidaste tu contraseña?</Link>
+        </p>
       </div>
       <button type="submit" disabled={pending} className="btn-gold disabled:opacity-60">
         {pending ? "Iniciando sesión…" : "Iniciar sesión"}

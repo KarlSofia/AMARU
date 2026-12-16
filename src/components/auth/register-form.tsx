@@ -26,6 +26,8 @@ export function RegisterForm() {
       email: String(form.get("email")).trim(),
       phone: String(form.get("phone")).trim() || undefined,
       password,
+      // Al confirmar el correo desde el enlace, regresa a su perfil.
+      callbackURL: "/perfil?verificado=1",
     });
     setPending(false);
     if (error) {
