@@ -64,6 +64,20 @@
       "when": 1797346875221,
       "tag": "0008_datos_ejemplo",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797443794923,
+      "tag": "0009_archivar",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797455877382,
+      "tag": "0010_archivar_mesas_fotos",
+      "breakpoints": true
     }
   ]
 }

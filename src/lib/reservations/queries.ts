@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db, getDb } from "@/db";
 import * as s from "@/db/schema";
@@ -45,7 +45,7 @@ export async function getActiveTables() {
     getDb()
       ?.select({ id: s.restaurantTables.id, seats: s.restaurantTables.seats, minSeats: s.restaurantTables.minSeats })
       .from(s.restaurantTables)
-      .where(eq(s.restaurantTables.isActive, true)) ?? []
+      .where(and(eq(s.restaurantTables.isActive, true), isNull(s.restaurantTables.archivedAt))) ?? []
   );
 }
 
@@ -98,6 +98,6 @@ export async function getBiggestTableSeats(): Promise<number> {
   const [row] = await conn
     .select({ max: sql<number>`coalesce(max(${s.restaurantTables.seats}), 0)::int` })
     .from(s.restaurantTables)
-    .where(eq(s.restaurantTables.isActive, true));
+    .where(and(eq(s.restaurantTables.isActive, true), isNull(s.restaurantTables.archivedAt)));
   return row?.max ?? 0;
 }

@@ -1,13 +1,13 @@
 "use server";
 
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import type { z } from "zod";
 import { db } from "@/db";
 import * as s from "@/db/schema";
 import { ACTIVE_STATUSES } from "@/lib/reservations/labels";
 import { getReservationSettings } from "@/lib/reservations/queries";
-import { toMinutes } from "@/lib/reservations/time";
+import { restaurantNow, toMinutes } from "@/lib/reservations/time";
 import { getAdminSession } from "@/lib/session";
 import { SUGGESTED_LAYOUT } from "@/lib/tables";
 import { type AdminResult, firstIssue, tableSchema } from "./schemas";
@@ -25,7 +25,7 @@ export async function saveTableAction(id: number | null, input: z.input<typeof t
     .from(s.restaurantTables)
     .where(id ? and(eq(s.restaurantTables.name, data.name), ne(s.restaurantTables.id, id)) : eq(s.restaurantTables.name, data.name))
     .limit(1);
-  if (clash) return { ok: false, message: `Ya existe una mesa llamada "${data.name}".` };
+  if (clash) return { ok: false, message: `Ya existe una mesa llamada "${data.name}" (revisa también las archivadas).` };
 
   if (id) {
     await db.update(s.restaurantTables).set(data).where(eq(s.restaurantTables.id, id));
@@ -39,10 +39,34 @@ export async function saveTableAction(id: number | null, input: z.input<typeof t
   return { ok: true };
 }
 
-/** Borra la mesa. Sus reservaciones se quedan, pero sin mesa asignada. */
-export async function deleteTableAction(id: number): Promise<AdminResult> {
+/**
+ * Archiva (o restaura) una mesa. Archivada ya no se reserva ni aparece en la agenda,
+ * pero sus reservaciones pasadas conservan la mesa. No se archiva si tiene reservaciones próximas.
+ */
+export async function archiveTableAction(id: number, archive: boolean): Promise<AdminResult> {
   if (!(await getAdminSession())) return DENIED;
-  await db.delete(s.restaurantTables).where(eq(s.restaurantTables.id, id));
+  if (archive) {
+    const today = restaurantNow().date;
+    const [{ n }] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(s.reservations)
+      .where(and(eq(s.reservations.tableId, id), gte(s.reservations.date, today), inArray(s.reservations.status, ACTIVE_STATUSES)));
+    if (n > 0) {
+      return {
+        ok: false,
+        message: `Tiene ${n} ${n === 1 ? "reservación próxima" : "reservaciones próximas"}. Cámbialas de mesa en Reservaciones antes de archivarla.`,
+      };
+    }
+  }
+  await db.update(s.restaurantTables).set({ archivedAt: archive ? new Date() : null }).where(eq(s.restaurantTables.id, id));
+  updateTag("tables");
+  return { ok: true };
+}
+
+/** Activa o desactiva una mesa (desactivada = no se reserva en línea, por mantenimiento o evento). */
+export async function setTableActiveAction(id: number, isActive: boolean): Promise<AdminResult> {
+  if (!(await getAdminSession())) return DENIED;
+  await db.update(s.restaurantTables).set({ isActive }).where(eq(s.restaurantTables.id, id));
   updateTag("tables");
   return { ok: true };
 }
@@ -65,7 +89,7 @@ export async function assignTableAction(reservationId: number, tableId: number |
 
   if (tableId !== null) {
     const [table] = await db.select().from(s.restaurantTables).where(eq(s.restaurantTables.id, tableId)).limit(1);
-    if (!table) return { ok: false, message: "Esa mesa ya no existe." };
+    if (!table || table.archivedAt) return { ok: false, message: "Esa mesa ya no existe." };
     if (table.seats < r.partySize) {
       return { ok: false, message: `${table.name} tiene ${table.seats} sillas y el grupo es de ${r.partySize}.` };
     }

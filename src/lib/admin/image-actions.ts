@@ -1,6 +1,6 @@
 "use server";
 
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, isNull, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
@@ -62,7 +62,7 @@ export async function setMenuItemPhotoAction(menuItemId: number, galleryImageId:
   let publicId: string | null = null;
   if (galleryImageId !== null) {
     const [img] = await db.select().from(s.galleryImages).where(eq(s.galleryImages.id, galleryImageId)).limit(1);
-    if (!img) return { ok: false, message: "Esa foto ya no existe." };
+    if (!img || img.archivedAt) return { ok: false, message: "Esa foto ya no existe." };
     publicId = img.publicId;
     // Elegirla para un platillo la hace visible y la cuenta como foto de comida/bebida.
     await db
@@ -120,7 +120,7 @@ export async function setHeroImageAction(id: number | null): Promise<Result> {
   let publicId: string | null = null;
   if (id !== null) {
     const [img] = await db.select().from(s.galleryImages).where(eq(s.galleryImages.id, id)).limit(1);
-    if (!img) return { ok: false, message: "No existe esa imagen." };
+    if (!img || img.archivedAt) return { ok: false, message: "No existe esa imagen." };
     if (!img.isPermissionCleared) return { ok: false, message: "Primero marca la foto como visible en el sitio." };
     publicId = img.publicId;
   }
@@ -129,10 +129,29 @@ export async function setHeroImageAction(id: number | null): Promise<Result> {
   return { ok: true };
 }
 
+/**
+ * Archiva (o restaura) una foto. Archivada deja de verse en el sitio y en la biblioteca;
+ * si era la portada o la foto de un platillo, se quita de ahí.
+ */
+export async function archiveGalleryImageAction(id: number, archive: boolean): Promise<Result> {
+  if (!(await getAdminSession())) return DENIED;
+  const [img] = await db
+    .update(s.galleryImages)
+    .set({ archivedAt: archive ? new Date() : null })
+    .where(eq(s.galleryImages.id, id))
+    .returning();
+  if (!img) return { ok: false, message: "No existe esa imagen." };
+  if (archive) await unlinkEverywhere(img.publicId);
+  refreshPublicPages();
+  return { ok: true };
+}
+
+/** Borra la foto para siempre (también el archivo). Solo desde Archivadas. */
 export async function deleteGalleryImageAction(id: number): Promise<Result> {
   if (!(await getAdminSession())) return DENIED;
   const [img] = await db.select().from(s.galleryImages).where(eq(s.galleryImages.id, id)).limit(1);
   if (!img) return { ok: true };
+  if (!img.archivedAt) return { ok: false, message: "Primero archiva la foto." };
 
   try {
     await cloudinary.uploader.destroy(img.publicId, { invalidate: true });
@@ -150,7 +169,11 @@ export async function moveGalleryImageAction(id: number, direction: -1 | 1): Pro
   if (!(await getAdminSession())) return DENIED;
   const [img] = await db.select().from(s.galleryImages).where(eq(s.galleryImages.id, id)).limit(1);
   if (!img) return { ok: true };
-  const all = await db.select().from(s.galleryImages).orderBy(asc(s.galleryImages.sortOrder), asc(s.galleryImages.id));
+  const all = await db
+    .select()
+    .from(s.galleryImages)
+    .where(isNull(s.galleryImages.archivedAt))
+    .orderBy(asc(s.galleryImages.sortOrder), asc(s.galleryImages.id));
   // Renumeramos todo 0..n para que no haya empates, y luego intercambiamos con la vecina del mismo tipo.
   const order = all.map((g) => g.id);
   const same = all.filter((g) => g.category === img.category).map((g) => g.id);

@@ -59,6 +59,8 @@ export const menuCategories = pgTable("menu_categories", {
   description: text("description"),
   section: menuSection("section").notNull().default("food"),
   sortOrder: smallint("sort_order").notNull().default(0),
+  /** Archivada: no se muestra en el sitio, pero no se borra (se puede restaurar). */
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
   ...timestamps,
 });
 
@@ -75,6 +77,8 @@ export const menuItems = pgTable("menu_items", {
   isAvailable: boolean("is_available").notNull().default(true),
   imagePublicId: varchar("image_public_id", { length: 255 }), // public_id de Cloudinary
   sortOrder: smallint("sort_order").notNull().default(0),
+  /** Archivado: en lugar de borrarlo. No sale en el sitio y se puede restaurar. */
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
   ...timestamps,
 });
 
@@ -113,6 +117,8 @@ export const galleryImages = pgTable("gallery_images", {
   // "El ambiente" de la página de inicio solo muestra ambiente y clientes.
   category: photoCategory("category").notNull().default("ambiente"),
   sortOrder: smallint("sort_order").notNull().default(0),
+  // Archivada = no aparece en el sitio ni en la biblioteca, pero se puede restaurar.
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
   ...timestamps,
 });
 
@@ -134,6 +140,8 @@ export const restaurantTables = pgTable("restaurant_tables", {
   minSeats: smallint("min_seats").notNull().default(1), // p. ej. no sentar a 1 persona en una mesa de 8
   isActive: boolean("is_active").notNull().default(true), // false = mantenimiento / no se reserva
   sortOrder: smallint("sort_order").notNull().default(0),
+  // Archivada = ya no existe en el salón; no se reserva, pero su historial se conserva.
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
   ...timestamps,
 });
 
