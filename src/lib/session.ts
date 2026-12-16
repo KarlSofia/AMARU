@@ -22,7 +22,8 @@ export async function requireSession(from: string) {
 /** Exige rol admin (se usará en /admin). */
 export async function requireAdmin() {
   const session = await requireSession("/admin");
-  if (session.user.role !== "admin") redirect("/");
+  // Con sesión pero sin rol de administrador: al login con el aviso de acceso restringido.
+  if (session.user.role !== "admin") redirect("/login?from=%2Fadmin&sin-permiso=1");
   return session;
 }
 

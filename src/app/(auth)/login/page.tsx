@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AuthCard } from "@/components/auth/auth-card";
 import { LoginForm } from "@/components/auth/login-form";
+import { LoginEyebrow, LoginTitle } from "@/components/auth/login-heading";
 
 export const metadata: Metadata = {
   title: "Iniciar sesión",
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <AuthCard eyebrow="Hola de nuevo" title="Iniciar sesión">
+    <AuthCard eyebrow={<LoginEyebrow />} title={<LoginTitle />}>
       <LoginForm />
     </AuthCard>
   );

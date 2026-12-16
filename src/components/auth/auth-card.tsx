@@ -1,4 +1,4 @@
-export function AuthCard({ eyebrow, title, children }: { eyebrow: string; title: string; children: React.ReactNode }) {
+export function AuthCard({ eyebrow, title, children }: { eyebrow: React.ReactNode; title: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-md px-6 py-20">
       <p className="eyebrow">{eyebrow}</p>
