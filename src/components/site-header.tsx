@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { UserMenu } from "@/components/auth/user-menu";
+import { LEGAL } from "@/lib/legal";
 
 const NAV = [
   { href: "/#experiencia", label: "La experiencia" },
   { href: "/menu", label: "Menú" },
   { href: "/#horarios", label: "Horarios" },
   { href: "/#ubicacion", label: "Ubicación" },
+  ...(LEGAL.whatsapp ? [{ href: "/#contacto", label: "Contacto" }] : []),
 ];
 
 /**

@@ -60,6 +60,7 @@ const NAV = [
   { href: "/menu", label: "Menú" },
   { href: "/reservar", label: "Reservar mesa" },
   { href: "/#experiencia", label: "La experiencia" },
+  ...(LEGAL.whatsapp ? [{ href: "/#contacto", label: "Contacto" }] : []),
   { href: "/perfil", label: "Mi cuenta" },
   { href: "/aviso-de-privacidad", label: "Aviso de privacidad" },
 ];
